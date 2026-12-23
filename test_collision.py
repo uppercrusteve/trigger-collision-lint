@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """trigger-collision-lint 的回归测试。"""
+
 import io
 import json
 import os
@@ -24,7 +25,11 @@ def write_skill(root, slug, name=None, desc=None, body="ok"):
     d = os.path.join(root, slug)
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as f:
-        f.write(SKILL.format(name=name or slug, desc=desc or f"处理 {slug} 相关流程") + "\n" + body)
+        f.write(
+            SKILL.format(name=name or slug, desc=desc or f"处理 {slug} 相关流程")
+            + "\n"
+            + body
+        )
     return d
 
 
@@ -102,7 +107,9 @@ class ScoreTests(unittest.TestCase):
     def test_common_token_devalued_by_idf(self):
         a = collision.Skill("a", "a", "workflow pdf")
         b = collision.Skill("b", "b", "workflow sheet")
-        fillers = [collision.Skill(f"f{i}", f"f{i}", "workflow extra") for i in range(6)]
+        fillers = [
+            collision.Skill(f"f{i}", f"f{i}", "workflow extra") for i in range(6)
+        ]
         idf, df = collision.idf_map([a, b] + fillers)
         self.assertGreater(df["workflow"], df["pdf"])
         self.assertGreater(idf["pdf"], idf["workflow"])
@@ -152,7 +159,9 @@ class CollisionTests(unittest.TestCase):
     def test_min_shared_one_allows_single_token(self):
         write_skill(self.root, "pdf-extract", desc="pdf 表格 批量 合并 切片 加密")
         write_skill(self.root, "pdf-pull", desc="pdf 幻灯片 母版 主题 版式 动画")
-        code, _, _ = run(["--root", self.root, "--min-shared", "1", "--threshold", "0.05"])
+        code, _, _ = run(
+            ["--root", self.root, "--min-shared", "1", "--threshold", "0.05"]
+        )
         self.assertEqual(1, code)
 
     def test_json_shape(self):
@@ -161,14 +170,28 @@ class CollisionTests(unittest.TestCase):
         code, out, _ = run(["--root", self.root, "--json"])
         self.assertEqual(1, code)
         data = json.loads(out)
-        self.assertEqual({"root", "skills", "threshold", "min_shared", "holder_min",
-                          "collisions", "drowned", "skipped"}, set(data))
+        self.assertEqual(
+            {
+                "root",
+                "skills",
+                "threshold",
+                "min_shared",
+                "holder_min",
+                "collisions",
+                "drowned",
+                "skipped",
+            },
+            set(data),
+        )
         self.assertEqual(2, data["skills"])
         self.assertEqual(1, len(data["collisions"]))
 
     def test_order_deterministic(self):
-        for slug, desc in (("zeta", "表格 提取 pdf"), ("alpha", "表格 提取 pdf"),
-                           ("mid", "表格 提取 pdf")):
+        for slug, desc in (
+            ("zeta", "表格 提取 pdf"),
+            ("alpha", "表格 提取 pdf"),
+            ("mid", "表格 提取 pdf"),
+        ):
             write_skill(self.root, slug, desc=desc)
         _, first, _ = run(["--root", self.root, "--json"])
         _, second, _ = run(["--root", self.root, "--json"])
@@ -283,7 +306,9 @@ class DrownTests(unittest.TestCase):
 
     def test_unrelated_long_description_does_not_drown(self):
         write_skill(self.root, "short", desc="提取 表格 合并 批量")
-        write_skill(self.root, "long", desc="渲染 折线 柱状 配色 图表 坐标 刻度 图例 标题")
+        write_skill(
+            self.root, "long", desc="渲染 折线 柱状 配色 图表 坐标 刻度 图例 标题"
+        )
         self.assertEqual([], collision.scan(self.root)["drowned"])
 
     def test_drowning_reported_without_collision(self):
@@ -299,7 +324,9 @@ class DrownTests(unittest.TestCase):
 
 class ArgTests(unittest.TestCase):
     def test_missing_root_usage(self):
-        code, _, err = run(["--root", os.path.join(tempfile.gettempdir(), "definitely-not-here-xyz")])
+        code, _, err = run(
+            ["--root", os.path.join(tempfile.gettempdir(), "definitely-not-here-xyz")]
+        )
         self.assertEqual(2, code)
         self.assertIn("不是目录", err)
 
@@ -311,7 +338,6 @@ class ArgTests(unittest.TestCase):
     def test_zero_min_shared_usage(self):
         code, _, err = run(["--min-shared", "0"])
         self.assertEqual(2, code)
-
 
 
 class FixtureTests(unittest.TestCase):

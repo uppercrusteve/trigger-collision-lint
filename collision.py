@@ -3,6 +3,7 @@
 
 只读 SKILL.md 的 frontmatter description 与 name，不联网、不碰 git。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -25,18 +26,91 @@ CJK = re.compile(r"[\u4e00-\u9fff]+")
 ABS_PATH = re.compile(r"(\b[A-Za-z]:[\\/]|(?:^|\s)/[A-Za-z])")
 
 STOP_EN = {
-    "the", "and", "for", "with", "that", "this", "you", "your", "use", "used",
-    "using", "when", "then", "from", "into", "any", "all", "out", "not", "but",
-    "are", "was", "were", "have", "has", "its", "their", "user", "users",
-    "skill", "skills", "tool", "tools", "agent", "agents", "work", "works",
-    "可以", "用于", "用来", "这是", "一个", "需要", "支持", "基于", "通过",
+    "the",
+    "and",
+    "for",
+    "with",
+    "that",
+    "this",
+    "you",
+    "your",
+    "use",
+    "used",
+    "using",
+    "when",
+    "then",
+    "from",
+    "into",
+    "any",
+    "all",
+    "out",
+    "not",
+    "but",
+    "are",
+    "was",
+    "were",
+    "have",
+    "has",
+    "its",
+    "their",
+    "user",
+    "users",
+    "skill",
+    "skills",
+    "tool",
+    "tools",
+    "agent",
+    "agents",
+    "work",
+    "works",
+    "可以",
+    "用于",
+    "用来",
+    "这是",
+    "一个",
+    "需要",
+    "支持",
+    "基于",
+    "通过",
 }
 
 STOP_CJK = {
-    "可以", "用于", "用来", "这是", "一个", "需要", "支持", "基于", "通过",
-    "以及", "或者", "并且", "然后", "如果", "时候", "什么", "怎么", "如何",
-    "我们", "你们", "他们", "自己", "进行", "提供", "帮助", "任务", "内容",
-    "场景", "情况", "相关", "对应", "所有", "任何", "已经", "正在", "还会",
+    "可以",
+    "用于",
+    "用来",
+    "这是",
+    "一个",
+    "需要",
+    "支持",
+    "基于",
+    "通过",
+    "以及",
+    "或者",
+    "并且",
+    "然后",
+    "如果",
+    "时候",
+    "什么",
+    "怎么",
+    "如何",
+    "我们",
+    "你们",
+    "他们",
+    "自己",
+    "进行",
+    "提供",
+    "帮助",
+    "任务",
+    "内容",
+    "场景",
+    "情况",
+    "相关",
+    "对应",
+    "所有",
+    "任何",
+    "已经",
+    "正在",
+    "还会",
 }
 
 EXIT_CLEAN = 0
@@ -45,15 +119,25 @@ EXIT_USAGE = 2
 
 
 class Skill:
-    __slots__ = ("name", "path", "desc", "tokens", "desc_tokens", "name_tokens", "top", "reach")
+    __slots__ = (
+        "name",
+        "path",
+        "desc",
+        "tokens",
+        "desc_tokens",
+        "name_tokens",
+        "top",
+        "reach",
+    )
 
     def __init__(self, name, path, desc):
         self.name = name
         self.path = path
         self.desc = desc
         self.desc_tokens = tokenize(desc)
-        self.name_tokens = {p: 2.0 for p in name.lower().split("-")
-                            if len(p) >= 3 and p not in STOP_EN}
+        self.name_tokens = {
+            p: 2.0 for p in name.lower().split("-") if len(p) >= 3 and p not in STOP_EN
+        }
         self.tokens = dict(self.desc_tokens)
         for p, w in self.name_tokens.items():
             self.tokens[p] = self.tokens.get(p, 0.0) + w
@@ -82,7 +166,7 @@ def _unwrap_value(block, key_rx):
     if inline and inline[0] not in ">|":
         return _unquote(inline)
     # 折行块：取后续缩进行
-    rest = block[m.end():]
+    rest = block[m.end() :]
     lines = []
     for line in rest.splitlines():
         if not line.strip():
@@ -114,7 +198,7 @@ def tokenize(text, name=""):
     for run in CJK.findall(text):
         for n in (2, 3):
             for i in range(len(run) - n + 1):
-                g = run[i:i + n]
+                g = run[i : i + n]
                 if g in STOP_CJK:
                     continue
                 weights[g] = min(weights.get(g, 0.0) + 1.0, 3.0)
@@ -145,7 +229,10 @@ def score_pair(a, b, idf):
     if shared:
         wi = min(weighted_sum(a.desc_tokens, idf), weighted_sum(b.desc_tokens, idf))
         if wi > 0:
-            num = sum(min(a.desc_tokens[t], b.desc_tokens[t]) * idf.get(t, 1.0) for t in shared)
+            num = sum(
+                min(a.desc_tokens[t], b.desc_tokens[t]) * idf.get(t, 1.0)
+                for t in shared
+            )
             score = num / wi
     score += 0.15 * len(name_shared)
     return min(score, 1.0), sorted(shared | name_shared)
@@ -155,16 +242,18 @@ def find_collisions(skills, idf, threshold=0.45, min_shared=3):
     out = []
     ordered = sorted(skills, key=lambda s: s.name)
     for i, a in enumerate(ordered):
-        for b in ordered[i + 1:]:
+        for b in ordered[i + 1 :]:
             score, shared = score_pair(a, b, idf)
             if len(shared) < min_shared or score < threshold:
                 continue
-            out.append({
-                "a": a.name,
-                "b": b.name,
-                "score": round(score, 3),
-                "shared": shared,
-            })
+            out.append(
+                {
+                    "a": a.name,
+                    "b": b.name,
+                    "score": round(score, 3),
+                    "shared": shared,
+                }
+            )
     return out
 
 
@@ -176,35 +265,51 @@ def find_drowned(skills, idf, depth=6, ratio_min=0.6, holder_min=0.3):
     order = sorted(skills, key=lambda x: x.name)
     scores = {}
     for i, a in enumerate(order):
-        for b in order[i + 1:]:
+        for b in order[i + 1 :]:
             scores[(a.name, b.name)] = score_pair(a, b, idf)[0]
 
     def pair(a, b):
-        return scores.get((a.name, b.name)) if a.name < b.name else scores.get((b.name, a.name), 0.0)
+        return (
+            scores.get((a.name, b.name))
+            if a.name < b.name
+            else scores.get((b.name, a.name), 0.0)
+        )
 
     for s in skills:
         s.reach = weighted_sum(s.desc_tokens, idf)
-        s.top = [t for t in sorted(s.desc_tokens,
-                                   key=lambda t: (-s.desc_tokens[t] * idf.get(t, 1.0), t))[:depth]]
+        s.top = [
+            t
+            for t in sorted(
+                s.desc_tokens, key=lambda t: (-s.desc_tokens[t] * idf.get(t, 1.0), t)
+            )[:depth]
+        ]
     out = []
     for s in order:
         if len(s.top) < 4:
             continue
         dead, shadows = [], set()
         for t in s.top:
-            holders = [o for o in skills
-                       if o is not s and t in o.tokens and o.reach > s.reach and pair(s, o) >= holder_min]
+            holders = [
+                o
+                for o in skills
+                if o is not s
+                and t in o.tokens
+                and o.reach > s.reach
+                and pair(s, o) >= holder_min
+            ]
             if holders:
                 dead.append(t)
                 shadows.add(max(holders, key=lambda o: o.reach).name)
         ratio = len(dead) / len(s.top)
         if ratio >= ratio_min and shadows:
-            out.append({
-                "skill": s.name,
-                "ratio": round(ratio, 3),
-                "shadowed_by": sorted(shadows),
-                "tokens": dead,
-            })
+            out.append(
+                {
+                    "skill": s.name,
+                    "ratio": round(ratio, 3),
+                    "shadowed_by": sorted(shadows),
+                    "tokens": dead,
+                }
+            )
     return sorted(out, key=lambda r: (-r["ratio"], r["skill"]))
 
 
@@ -257,7 +362,9 @@ def scan(root, threshold=0.45, min_shared=3, depth=6, holder_min=0.3):
 
 
 def render_text(report):
-    lines = [f"扫了 {report['skills']} 个 skill（阈值 {report['threshold']:.2f}，最少共享 {report['min_shared']} 词）"]
+    lines = [
+        f"扫了 {report['skills']} 个 skill（阈值 {report['threshold']:.2f}，最少共享 {report['min_shared']} 词）"
+    ]
     col = report["collisions"]
     lines.append("")
     lines.append(f"## 互抢装载位 {len(col)} 对")
@@ -272,7 +379,9 @@ def render_text(report):
     if not dro:
         lines.append("（无）")
     for d in dro:
-        lines.append(f"- {d['skill']}  淹没度 {d['ratio']:.2f}  被 {', '.join(d['shadowed_by'])} 盖住")
+        lines.append(
+            f"- {d['skill']}  淹没度 {d['ratio']:.2f}  被 {', '.join(d['shadowed_by'])} 盖住"
+        )
         lines.append(f"  失守: {', '.join(d['tokens'])}")
     if report["skipped"]:
         lines.append("")
@@ -286,9 +395,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="skill 触发词冲突自检")
     ap.add_argument("--root", default=".", help="skill 树根目录（默认当前目录）")
     ap.add_argument("--threshold", type=float, default=0.45, help="重叠分门限 0-1")
-    ap.add_argument("--min-shared", type=int, default=3, help="至少共享多少个 token 才算")
-    ap.add_argument("--depth", type=int, default=6, help="每个 skill 取前几个高权重词算淹没")
-    ap.add_argument("--holder-min", type=float, default=0.3, help="上位者至少要先跟它重叠到这个分")
+    ap.add_argument(
+        "--min-shared", type=int, default=3, help="至少共享多少个 token 才算"
+    )
+    ap.add_argument(
+        "--depth", type=int, default=6, help="每个 skill 取前几个高权重词算淹没"
+    )
+    ap.add_argument(
+        "--holder-min", type=float, default=0.3, help="上位者至少要先跟它重叠到这个分"
+    )
     ap.add_argument("--json", action="store_true", help="输出 JSON")
     ap.add_argument("--strict", action="store_true", help="有跳过文件也算失败")
     args = ap.parse_args(argv)
@@ -303,8 +418,14 @@ def main(argv=None):
         print("--min-shared / --depth 至少为 1", file=sys.stderr)
         return EXIT_USAGE
 
-    report = scan(args.root, args.threshold, args.min_shared, args.depth, args.holder_min)
-    print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else render_text(report))
+    report = scan(
+        args.root, args.threshold, args.min_shared, args.depth, args.holder_min
+    )
+    print(
+        json.dumps(report, ensure_ascii=False, indent=2)
+        if args.json
+        else render_text(report)
+    )
     if report["collisions"]:
         return EXIT_COLLIDE
     if args.strict and report["skipped"]:
